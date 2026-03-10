@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SENTINEL FORENSIC SUITE — AI-Powered Crypto Threat Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    --bg-void:       #02040a;
+    --bg-deep:       #060c18;
+    --bg-panel:      rgba(8, 18, 38, 0.85);
+    --bg-glass:      rgba(14, 30, 60, 0.55);
+    --neon-blue:     #00d4ff;
+    --neon-cyan:     #00ffea;
+    --neon-purple:   #a855f7;
+    --neon-violet:   #7c3aed;
+    --danger-red:    #ff2d55;
+    --danger-orange: #ff6b00;
+    --safe-green:    #00ff88;
+    --text-primary:  #e8f4ff;
+    --text-muted:    #7a9abf;
+    --text-dim:      #3a5070;
+    --border-glow:   rgba(0, 212, 255, 0.18);
+    --border-subtle: rgba(0, 212, 255, 0.08);
+    --font-display:  'Orbitron', monospace;
+    --font-ui:       'Rajdhani', sans-serif;
+    --font-mono:     'Share Tech Mono', monospace;
+    --font-body:     'Inter', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ── CANVAS BG ──────────────────────────────────── */
+  #grid-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.35;
+  }
+
+  /* ── NAV ────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 clamp(1.5rem, 5vw, 4rem);
+    height: 68px;
+    background: rgba(2, 4, 10, 0.82);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  .nav-logo-icon {
+    width: 32px; height: 32px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .nav-logo-icon svg { width: 100%; height: 100%; }
+
+  .nav-logo-text {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--neon-blue);
+    text-shadow: 0 0 12px rgba(0,212,255,0.6);
+    line-height: 1.2;
+  }
+
+  .nav-logo-sub {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    display: block;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--neon-blue); }
+
+  .nav-cta {
+    background: transparent;
+    border: 1px solid var(--neon-blue);
+    color: var(--neon-blue) !important;
+    padding: 0.4rem 1.2rem;
+    border-radius: 2px;
+    font-size: 0.75rem !important;
+    letter-spacing: 0.12em !important;
+    transition: background 0.2s, box-shadow 0.2s !important;
+  }
+
+  .nav-cta:hover {
+    background: rgba(0,212,255,0.1) !important;
+    box-shadow: 0 0 16px rgba(0,212,255,0.3) !important;
+    color: var(--neon-blue) !important;
+  }
+
+  .hamburger {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 4px;
+  }
+
+  .hamburger span {
+    display: block;
+    width: 24px; height: 2px;
+    background: var(--neon-blue);
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+
+  /* ── SHARED ─────────────────────────────────────── */
+  section { position: relative; z-index: 1; }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 clamp(1.5rem, 5vw, 3rem);
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--neon-blue);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+
+  .section-label::before {
+    content: '';
+    display: block;
+    width: 28px; height: 1px;
+    background: var(--neon-blue);
+    box-shadow: 0 0 8px var(--neon-blue);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .glass-card {
+    background: var(--bg-glass);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
+    backdrop-filter: blur(16px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glass-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.75rem 1.8rem;
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.25s;
+    border: none;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0099cc, #0044ff);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(0,68,255,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 40px rgba(0,212,255,0.6), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--neon-blue);
+    color: var(--neon-blue);
+    box-shadow: 0 0 16px rgba(0,212,255,0.2);
+  }
+
+  .tag-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,45,85,0.12);
+    border: 1px solid rgba(255,45,85,0.35);
+    color: var(--danger-red);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+  }
+
+  /* ── HERO ───────────────────────────────────────── */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 120px 0 80px;
+    overflow: hidden;
+  }
+
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .eyebrow-badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--neon-blue);
+    border: 1px solid rgba(0,212,255,0.35);
+    padding: 0.3rem 0.8rem;
+    text-transform: uppercase;
+    animation: pulse-border 3s infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { border-color: rgba(0,212,255,0.35); box-shadow: none; }
+    50% { border-color: rgba(0,212,255,0.8); box-shadow: 0 0 12px rgba(0,212,255,0.3); }
+  }
+
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: 0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-title .accent {
+    background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-subtitle {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    max-width: 500px;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-btns {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 3rem;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 2.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {}
+
+  .stat-val {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--neon-blue);
+    text-shadow: 0 0 20px rgba(0,212,255,0.5);
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* Hero Right — Terminal Visual */
+  .hero-visual {
+    position: relative;
+  }
+
+  .terminal-window {
+    background: rgba(4, 10, 24, 0.9);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow:
+      0 0 60px rgba(0,212,255,0.12),
+      0 30px 80px rgba(0,0,0,0.8);
+  }
+
+  .terminal-bar {
+    background: rgba(0,212,255,0.06);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .terminal-dots { display: flex; gap: 6px; }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+
+  .terminal-title {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    flex: 1;
+    text-align: center;
+  }
+
+  .terminal-body {
+    padding: 1.2rem 1.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 2;
+  }
+
+  .t-cmd { color: var(--neon-cyan); }
+  .t-info { color: var(--text-muted); }
+  .t-warn { color: var(--danger-orange); }
+  .t-danger { color: var(--danger-red); }
+  .t-ok { color: var(--safe-green); }
+  .t-purple { color: var(--neon-purple); }
+
+  .t-blink::after {
+    content: '█';
+    animation: blink 1s step-end infinite;
+    color: var(--neon-blue);
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.04);
+    border-radius: 2px;
+    height: 4px;
+    margin: 4px 0;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+    animation: scan 2.5s ease-in-out infinite;
+  }
+
+  @keyframes scan {
+    0% { width: 0%; }
+    80% { width: 92%; }
+    100% { width: 100%; }
+  }
+
+  /* floating glow orbs */
+  .glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── PROBLEM ────────────────────────────────────── */
+  #problem {
+    padding: 100px 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,45,85,0.03) 50%, transparent 100%);
+  }
+
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .problem-title {
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    margin-bottom: 1.5rem;
+  }
+
+  .problem-body {
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1.8;
+    margin-bottom: 1.5rem;
+  }
+
+  .problem-stats-row {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+
+  .p-stat-card {
+    padding: 1.4rem 1.6rem;
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .p-stat-val {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--danger-red), var(--danger-orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .p-stat-lbl {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .squid-card {
+    padding: 2rem;
+    border-color: rgba(255,45,85,0.25);
+  }
+
+  .squid-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .squid-icon {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: rgba(255,45,85,0.1);
+    border: 1px solid rgba(255,45,85,0.4);
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+  }
+
+  .squid-title {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--danger-red);
+  }
+
+  .squid-meta {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .squid-timeline {
+    list-style: none;
+    position: relative;
+  }
+
+  .squid-timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, var(--danger-red), transparent);
+  }
+
+  .squid-timeline li {
+    padding-left: 28px;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+
+  .squid-timeline li::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 7px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--danger-red);
+    box-shadow: 0 0 8px var(--danger-red);
+  }
+
+  .tl-date {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .tl-event {
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-top: 2px;
+  }
+
+  .tl-detail {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* ── CASE STUDY ─────────────────────────────────── */
+  #case-study {
+    padding: 100px 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(168,85,247,0.03) 40%, transparent 100%);
+  }
+
+  .case-header { text-align: center; margin-bottom: 3.5rem; }
+
+  .case-header .section-title { font-size: clamp(1.6rem, 3vw, 2.4rem); margin-top: 0.5rem; }
+
+  .before-after {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    align-items: start;
+  }
+
+  .scenario-card {
+    padding: 2rem;
+  }
+
+  .scenario-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.8rem;
+    border-radius: 2px;
+    display: inline-block;
+    margin-bottom: 1.2rem;
+  }
+
+  .before-label {
+    background: rgba(255,107,0,0.1);
+    border: 1px solid rgba(255,107,0,0.35);
+    color: var(--danger-orange);
+  }
+
+  .after-label {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.3);
+    color: var(--safe-green);
+  }
+
+  .scenario-title {
+    font-family: var(--font-ui);
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+  }
+
+  .scenario-body {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.75;
+  }
+
+  .loss-highlight {
+    margin-top: 1.2rem;
+    padding: 0.8rem 1rem;
+    background: rgba(255,45,85,0.08);
+    border-left: 3px solid var(--danger-red);
+    border-radius: 0 4px 4px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--danger-red);
+  }
+
+  .gain-highlight {
+    margin-top: 1.2rem;
+    padding: 0.8rem 1rem;
+    background: rgba(0,255,136,0.06);
+    border-left: 3px solid var(--safe-green);
+    border-radius: 0 4px 4px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--safe-green);
+  }
+
+  /* Forensic Report */
+  .forensic-report {
+    border: 1px solid rgba(255,45,85,0.3);
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(4, 8, 20, 0.92);
+    box-shadow: 0 0 50px rgba(255,45,85,0.1), 0 0 0 1px rgba(255,45,85,0.05);
+  }
+
+  .report-header {
+    background: rgba(255,45,85,0.08);
+    border-bottom: 1px solid rgba(255,45,85,0.2);
+    padding: 1.2rem 1.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .report-title {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    color: var(--neon-blue);
+  }
+
+  .report-id {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .report-body {
+    padding: 1.8rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  .report-metrics {}
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .metric-key {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .metric-val {
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .danger-extreme {
+    color: var(--danger-red);
+    text-shadow: 0 0 12px rgba(255,45,85,0.6);
+    animation: flicker 2s step-end infinite;
+  }
+
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.4; }
+    94% { opacity: 1; }
+    96% { opacity: 0.6; }
+    97% { opacity: 1; }
+  }
+
+  .danger-meter-wrap {
+    margin-top: 1rem;
+  }
+
+  .danger-meter-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+  }
+
+  .danger-meter {
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .danger-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #ff6b00, #ff2d55, #ff0066);
+    box-shadow: 0 0 12px rgba(255,45,85,0.7);
+    width: 97%;
+  }
+
+  .report-flags {}
+
+  .flags-title {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .flag-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0.65rem 0.8rem;
+    margin-bottom: 0.5rem;
+    background: rgba(255,45,85,0.05);
+    border: 1px solid rgba(255,45,85,0.12);
+    border-radius: 4px;
+  }
+
+  .flag-icon {
+    color: var(--danger-red);
+    font-size: 0.8rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .flag-text {
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffb3b3;
+  }
+
+  .report-footer {
+    padding: 1rem 1.8rem;
+    border-top: 1px solid rgba(255,45,85,0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .report-verdict {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .verdict-tag {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: var(--danger-red);
+    border: 1px solid rgba(255,45,85,0.4);
+    padding: 0.3rem 0.9rem;
+    text-shadow: 0 0 10px rgba(255,45,85,0.5);
+    animation: pulse-border-red 2s infinite;
+  }
+
+  @keyframes pulse-border-red {
+    0%,100% { border-color: rgba(255,45,85,0.4); box-shadow: none; }
+    50% { border-color: rgba(255,45,85,0.9); box-shadow: 0 0 14px rgba(255,45,85,0.4); }
+  }
+
+  /* ── FEATURES ───────────────────────────────────── */
+  #features { padding: 100px 0; }
+
+  .features-header { text-align: center; margin-bottom: 4rem; }
+  .features-header .section-title { font-size: clamp(1.8rem, 3vw, 2.5rem); margin-top: 0.5rem; }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .feature-card {
+    padding: 2rem;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 50px rgba(0,212,255,0.12);
+    border-color: rgba(0,212,255,0.3);
+  }
+
+  .feat-icon-wrap {
+    width: 52px; height: 52px;
+    border-radius: 8px;
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.18);
+    display: grid;
+    place-items: center;
+    margin-bottom: 1.4rem;
+    transition: background 0.3s;
+  }
+
+  .feature-card:hover .feat-icon-wrap {
+    background: rgba(0,212,255,0.14);
+    box-shadow: 0 0 20px rgba(0,212,255,0.2);
+  }
+
+  .feat-icon { font-size: 1.4rem; }
+
+  .feat-title {
+    font-family: var(--font-ui);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.7rem;
+  }
+
+  .feat-desc {
+    font-size: 0.87rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .feat-chains {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  .chain-badge {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    color: var(--neon-cyan);
+    border: 1px solid rgba(0,255,234,0.25);
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+  }
+
+  /* ── VIDEO ──────────────────────────────────────── */
+  #demo { padding: 100px 0; background: linear-gradient(180deg, transparent 0%, rgba(0,212,255,0.02) 50%, transparent 100%); }
+
+  .demo-header { text-align: center; margin-bottom: 3rem; }
+  .demo-header .section-title { font-size: clamp(1.8rem, 3vw, 2.5rem); margin-top: 0.5rem; }
+  .demo-header p { color: var(--text-muted); margin-top: 0.8rem; font-size: 0.95rem; }
+
+  .video-dashboard {
+    background: rgba(4, 10, 26, 0.94);
+    border: 1px solid var(--border-glow);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(0,212,255,0.1), 0 40px 100px rgba(0,0,0,0.8);
+  }
+
+  .video-header {
+    background: rgba(0,212,255,0.04);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .video-header-dots { display: flex; gap: 6px; }
+  .video-header-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    flex: 1;
+    text-align: center;
+  }
+
+  .video-body {
+    position: relative;
+    aspect-ratio: 16/9;
+    background: #000;
+  }
+
+  .video-body video,
+  .video-body iframe {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .video-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    background: radial-gradient(ellipse at center, rgba(0,68,255,0.12) 0%, rgba(2,4,10,0.95) 70%);
+  }
+
+  .video-upload-area {
+    border: 2px dashed rgba(0,212,255,0.3);
+    border-radius: 12px;
+    padding: 3rem 4rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .video-upload-area:hover {
+    border-color: var(--neon-blue);
+    background: rgba(0,212,255,0.05);
+    box-shadow: 0 0 30px rgba(0,212,255,0.15);
+  }
+
+  .video-upload-area input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    filter: drop-shadow(0 0 16px rgba(0,212,255,0.6));
+  }
+
+  .upload-title {
+    font-family: var(--font-ui);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--neon-blue);
+    margin-bottom: 0.5rem;
+  }
+
+  .upload-sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .video-footer {
+    border-top: 1px solid var(--border-subtle);
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .vf-info {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    color: var(--safe-green);
+  }
+
+  .live-dot::before {
+    content: '';
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--safe-green);
+    box-shadow: 0 0 8px var(--safe-green);
+    animation: live-pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes live-pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* ── HOW IT WORKS ───────────────────────────────── */
+  #how-it-works { padding: 100px 0; }
+
+  .steps-header { text-align: center; margin-bottom: 4rem; }
+  .steps-header .section-title { font-size: clamp(1.8rem, 3vw, 2.5rem); margin-top: 0.5rem; }
+
+  .steps-wrap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    position: relative;
+  }
+
+  .steps-connector {
+    position: absolute;
+    top: 2.8rem;
+    left: calc(33.33% - 0px);
+    right: calc(33.33% - 0px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, var(--border-glow) 20%, var(--neon-blue) 50%, var(--border-glow) 80%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .step-card {
+    padding: 2.2rem 1.8rem;
+    text-align: center;
+    position: relative;
+    transition: transform 0.3s;
+  }
+
+  .step-card:hover { transform: translateY(-6px); }
+
+  .step-num-wrap {
+    position: relative;
+    display: inline-flex;
+    margin-bottom: 1.5rem;
+  }
+
+  .step-num {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 2px solid var(--neon-blue);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--neon-blue);
+    background: rgba(0,212,255,0.06);
+    box-shadow: 0 0 24px rgba(0,212,255,0.25);
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-num-glow {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.15), transparent 70%);
+    animation: rotate-glow 4s linear infinite;
+  }
+
+  @keyframes rotate-glow { to { transform: rotate(360deg); } }
+
+  .step-title {
+    font-family: var(--font-ui);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.7rem;
+  }
+
+  .step-desc {
+    font-size: 0.87rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .step-icon {
+    font-size: 1.4rem;
+    margin-top: 1.2rem;
+    opacity: 0.6;
+  }
+
+  /* ── PRICING ────────────────────────────────────── */
+  #pricing { padding: 100px 0; background: linear-gradient(180deg, transparent 0%, rgba(168,85,247,0.04) 50%, transparent 100%); }
+
+  .pricing-header { text-align: center; margin-bottom: 3.5rem; }
+  .pricing-header .section-title { font-size: clamp(1.8rem, 3vw, 2.5rem); margin-top: 0.5rem; }
+  .pricing-header p { color: var(--text-muted); margin-top: 0.8rem; font-size: 0.95rem; }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .price-card {
+    padding: 2.5rem 2rem;
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .price-card:hover { transform: translateY(-6px); }
+
+  .price-card.recommended {
+    border-color: rgba(168,85,247,0.5);
+    background: linear-gradient(160deg, rgba(168,85,247,0.08) 0%, var(--bg-glass) 100%);
+    box-shadow: 0 0 60px rgba(168,85,247,0.2);
+  }
+
+  .price-badge {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--neon-violet), var(--neon-purple));
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    padding: 0.3rem 1rem;
+    border-radius: 20px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 0 16px rgba(168,85,247,0.5);
+  }
+
+  .price-tier {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+  }
+
+  .price-amount {
+    font-family: var(--font-display);
+    font-size: 3.2rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .price-amount .currency { font-size: 1.5rem; vertical-align: super; margin-right: 4px; }
+
+  .price-card:not(.recommended) .price-amount { color: var(--neon-blue); }
+  .price-card.recommended .price-amount {
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .price-period {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 1.8rem;
+  }
+
+  .price-divider {
+    height: 1px;
+    background: var(--border-subtle);
+    margin-bottom: 1.8rem;
+  }
+
+  .price-features { list-style: none; margin-bottom: 2.2rem; }
+
+  .price-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-ui);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding: 0.45rem 0;
+  }
+
+  .price-features li .check {
+    color: var(--safe-green);
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .price-features li.active { color: var(--text-primary); }
+
+  .btn-price {
+    width: 100%;
+    justify-content: center;
+    padding: 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .btn-price-outline {
+    background: transparent;
+    border: 1px solid rgba(0,212,255,0.35);
+    color: var(--neon-blue);
+  }
+
+  .btn-price-outline:hover {
+    background: rgba(0,212,255,0.08);
+    border-color: var(--neon-blue);
+    box-shadow: 0 0 20px rgba(0,212,255,0.2);
+  }
+
+  .btn-price-purple {
+    background: linear-gradient(135deg, var(--neon-violet), var(--neon-purple));
+    color: #fff;
+    box-shadow: 0 0 30px rgba(168,85,247,0.4);
+  }
+
+  .btn-price-purple:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 50px rgba(168,85,247,0.6);
+  }
+
+  /* ── CTA ────────────────────────────────────────── */
+  #cta { padding: 120px 0; }
+
+  .cta-inner {
+    text-align: center;
+    position: relative;
+  }
+
+  .cta-glow-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse at center, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    margin-bottom: 1.2rem;
+    position: relative;
+  }
+
+  .cta-sub {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    max-width: 500px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+  }
+
+  .cta-btns {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 3rem;
+  }
+
+  .btn-cta-main {
+    background: linear-gradient(135deg, #0055ff, #00d4ff);
+    color: #fff;
+    font-size: 0.95rem;
+    padding: 1rem 2.5rem;
+    box-shadow: 0 0 40px rgba(0,212,255,0.4);
+  }
+
+  .btn-cta-main:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 60px rgba(0,212,255,0.6);
+  }
+
+  .cta-creator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+
+  .creator-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .creator-handle {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    border: 1px solid rgba(0,255,234,0.25);
+    padding: 0.3rem 0.9rem;
+    border-radius: 20px;
+    transition: all 0.2s;
+  }
+
+  .creator-handle:hover {
+    background: rgba(0,255,234,0.08);
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 16px rgba(0,255,234,0.25);
+  }
+
+  /* ── FOOTER ─────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border-subtle);
+    padding: 2.5rem 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .footer-copy {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .footer-links a {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--neon-blue); }
+
+  /* ── SCROLLBAR ──────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-void); }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0,212,255,0.25);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,0.45); }
+
+  /* ── REVEAL ANIMATIONS ──────────────────────────── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* ── MOBILE ─────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .hero-inner { grid-template-columns: 1fr; gap: 3rem; }
+    .problem-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .before-after { grid-template-columns: 1fr; }
+    .report-body { grid-template-columns: 1fr; gap: 1.5rem; }
+    .steps-wrap { grid-template-columns: 1fr; }
+    .steps-connector { display: none; }
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    .nav-links.open {
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      top: 68px; left: 0; right: 0;
+      background: rgba(2,4,10,0.97);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 1.5rem;
+      gap: 1.2rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .hero-btns { flex-direction: column; align-items: flex-start; }
+    .cta-btns { flex-direction: column; align-items: center; }
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ ANIMATED BACKGROUND ═══════════ -->
+<canvas id="grid-canvas"></canvas>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav>
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 40 40" fill="none">
+        <polygon points="20,2 38,32 2,32" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.06)"/>
+        <polygon points="20,10 32,30 8,30" stroke="#00d4ff" stroke-width="0.6" fill="rgba(0,212,255,0.04)" opacity="0.5"/>
+        <circle cx="20" cy="20" r="3" fill="#00d4ff" opacity="0.9"/>
+        <line x1="20" y1="2" x2="20" y2="10" stroke="#00d4ff" stroke-width="0.8" opacity="0.4"/>
+      </svg>
+    </div>
+    <div>
+      <span class="nav-logo-text">SENTINEL</span>
+      <span class="nav-logo-sub">FORENSIC SUITE</span>
+    </div>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="https://t.me/" class="nav-cta">Launch Bot</a></li>
+  </ul>
+  <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section id="hero">
+  <div class="glow-orb" style="width:500px;height:500px;background:radial-gradient(circle, rgba(0,68,255,0.15), transparent);top:-100px;right:-100px;"></div>
+  <div class="glow-orb" style="width:400px;height:400px;background:radial-gradient(circle, rgba(168,85,247,0.1), transparent);bottom:0;left:-150px;"></div>
+
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-eyebrow reveal">
+          <span class="eyebrow-badge">🛡 AI THREAT INTELLIGENCE</span>
+        </div>
+        <h1 class="hero-title reveal reveal-delay-1">
+          Stop Losing Money<br>to Crypto<br>
+          <span class="accent">Rug Pulls</span>
+        </h1>
+        <p class="hero-subtitle reveal reveal-delay-2">
+          SENTINEL FORENSIC SUITE performs AI-powered forensic analysis on crypto tokens to detect hidden risks before you invest. Know the danger before you lose the money.
+        </p>
+        <div class="hero-btns reveal reveal-delay-3">
+          <a href="https://t.me/" class="btn btn-primary">
+            <span>📡</span> Launch Telegram Bot
+          </a>
+          <a href="#demo" class="btn btn-outline">
+            <span>▶</span> Watch Demo
+          </a>
+        </div>
+        <div class="hero-stats reveal reveal-delay-4">
+          <div class="stat-item">
+            <div class="stat-val">$14B+</div>
+            <div class="stat-label">Lost To Scams</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val">97%</div>
+            <div class="stat-label">Detection Rate</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val">4.2s</div>
+            <div class="stat-label">Avg Scan Time</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terminal Visual -->
+      <div class="hero-visual reveal reveal-delay-2">
+        <div class="terminal-window">
+          <div class="terminal-bar">
+            <div class="terminal-dots">
+              <div class="dot dot-r"></div>
+              <div class="dot dot-y"></div>
+              <div class="dot dot-g"></div>
+            </div>
+            <div class="terminal-title">sentinel@forensic-suite — token_scan</div>
+          </div>
+          <div class="terminal-body">
+            <div class="t-cmd">$ sentinel scan --chain=BSC --address=0x87230...</div>
+            <div class="t-info">  ⟳ Initializing forensic engine v3.2.1</div>
+            <div class="t-info">  ⟳ Connecting to BSC RPC node...</div>
+            <div class="progress-bar-wrap"><div class="progress-fill"></div></div>
+            <div class="t-ok">  ✓ Contract bytecode retrieved (12.4 KB)</div>
+            <div class="t-ok">  ✓ Liquidity pool analysis complete</div>
+            <div class="t-warn">  ⚠ Ownership: CENTRALIZED (single wallet)</div>
+            <div class="t-warn">  ⚠ Honeypot pattern: DETECTED</div>
+            <div class="t-danger">  ✗ Sell restriction: ENABLED</div>
+            <div class="t-danger">  ✗ Rug pull vector: HIGH PROBABILITY</div>
+            <br>
+            <div class="t-purple">  ══════════════════════════════════</div>
+            <div class="t-danger danger-extreme">  ⬛ DANGER LEVEL: EXTREME [9.7/10]</div>
+            <div class="t-purple">  ══════════════════════════════════</div>
+            <br>
+            <div class="t-info t-blink">  Report generated by SENTINEL v3.2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PROBLEM ═══════════ -->
+<section id="problem">
+  <div class="container">
+    <div class="problem-grid">
+      <div class="reveal">
+        <div class="section-label">The Problem</div>
+        <h2 class="section-title problem-title">Billions Lost.<br>Investors Left Behind.</h2>
+        <p class="problem-body">
+          The crypto industry has a systemic fraud problem. In 2023 alone, more than <strong>$14 billion</strong> was stolen from investors through rug pulls, honeypots, and coordinated scam projects. The average retail investor has no access to the forensic tools used by professional analysts — until now.
+        </p>
+        <p class="problem-body">
+          Projects like the <strong>Squid Game Token</strong> made global headlines after developers absconded with over <strong>$3.38 million</strong> in minutes — a textbook rug pull that forensic analysis could have flagged in advance. Centralized ownership, near-zero liquidity, and disabled sell functions were all visible on-chain before collapse.
+        </p>
+        <div class="problem-stats-row">
+          <div class="glass-card p-stat-card reveal reveal-delay-1">
+            <div class="p-stat-val">$3.38M</div>
+            <div class="p-stat-lbl">Squid Game Rug Pull</div>
+          </div>
+          <div class="glass-card p-stat-card reveal reveal-delay-2">
+            <div class="p-stat-val">82%</div>
+            <div class="p-stat-lbl">Of New Tokens Are Scams</div>
+          </div>
+          <div class="glass-card p-stat-card reveal reveal-delay-3">
+            <div class="p-stat-val">4min</div>
+            <div class="p-stat-lbl">Avg. Rug Pull Duration</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal reveal-delay-2">
+        <div class="glass-card squid-card">
+          <div class="squid-header">
+            <div class="squid-icon">🦑</div>
+            <div>
+              <div class="squid-title">SQUID GAME TOKEN</div>
+              <div class="squid-meta">CASE FILE — NOV 2021 — BSC</div>
+            </div>
+          </div>
+          <ul class="squid-timeline">
+            <li>
+              <div class="tl-date">OCT 26, 2021</div>
+              <div class="tl-event">Token launches on BSC</div>
+              <div class="tl-detail">Price: $0.01 — Hype around Netflix Squid Game series drives FOMO buying</div>
+            </li>
+            <li>
+              <div class="tl-date">NOV 01, 2021</div>
+              <div class="tl-event">Price reaches $2,861</div>
+              <div class="tl-detail">Up 23,000,000% — investors unable to sell due to contract restrictions</div>
+            </li>
+            <li>
+              <div class="tl-date">NOV 01, 2021 — 05:39 UTC</div>
+              <div class="tl-event" style="color:var(--danger-red)">DEVELOPERS PULL LIQUIDITY</div>
+              <div class="tl-detail">$3.38M removed. Price crashes 99.99% in 5 minutes</div>
+            </li>
+            <li>
+              <div class="tl-date">POST-MORTEM</div>
+              <div class="tl-event">All on-chain signals were visible</div>
+              <div class="tl-detail">Centralized ownership, sell restrictions, and low liquidity were all detectable pre-collapse</div>
+            </li>
+          </ul>
+          <div class="loss-highlight">
+            ⚠ SENTINEL WOULD HAVE FLAGGED THIS AS: EXTREME RISK
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CASE STUDY ═══════════ -->
+<section id="case-study">
+  <div class="container">
+    <div class="case-header reveal">
+      <div class="section-label" style="justify-content:center">Case Study</div>
+      <h2 class="section-title">Squid Game Token — Rug Pull Analysis</h2>
+    </div>
+
+    <div class="before-after">
+      <div class="glass-card scenario-card reveal reveal-delay-1">
+        <span class="scenario-label before-label">BEFORE SENTINEL</span>
+        <h3 class="scenario-title">Investor Unprotected</h3>
+        <p class="scenario-body">
+          Retail investors saw meteoric price growth and overwhelming social media hype. Without forensic tools, there was no visible signal to distinguish genuine momentum from manufactured FOMO. Thousands invested without any knowledge of contract-level traps baked into the token's code.
+        </p>
+        <p class="scenario-body" style="margin-top: 0.8rem;">
+          No liquidity audit. No ownership analysis. No sell-restriction check. Just price charts and Twitter threads — exactly what the developers wanted.
+        </p>
+        <div class="loss-highlight">
+          → Result: 44,000+ investors lost $3.38M in under 5 minutes
+        </div>
+      </div>
+      <div class="glass-card scenario-card reveal reveal-delay-2">
+        <span class="scenario-label after-label">WITH SENTINEL</span>
+        <h3 class="scenario-title">Danger Detected in Seconds</h3>
+        <p class="scenario-body">
+          An investor pastes the contract address into the SENTINEL bot on Telegram. Within 4.2 seconds, the forensic engine identifies centralized ownership, detects sell-restriction bytecode patterns, and flags a liquidity ratio 60x below safe thresholds.
+        </p>
+        <p class="scenario-body" style="margin-top: 0.8rem;">
+          A full danger report is generated with an <strong>EXTREME</strong> risk rating. The investor closes Telegram and moves on — capital protected, lesson learned without paying tuition.
+        </p>
+        <div class="gain-highlight">
+          → Result: Capital preserved. Scam avoided before price collapse
+        </div>
+      </div>
+    </div>
+
+    <!-- Forensic Report -->
+    <div class="forensic-report reveal">
+      <div class="report-header">
+        <div>
+          <div class="report-title">◈ SENTINEL TOKEN FORENSIC REPORT</div>
+          <div class="report-id">REPORT-ID: SFS-20211101-0002847 | CHAIN: BSC | ENGINE: v3.2.1</div>
+        </div>
+        <span class="verdict-tag">⬛ EXTREME RISK</span>
+      </div>
+      <div class="report-body">
+        <div class="report-metrics">
+          <div class="metric-row">
+            <span class="metric-key">Token Name</span>
+            <span class="metric-val">Squid Game (SQUID)</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Chain</span>
+            <span class="metric-val">BSC (BEP-20)</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Liquidity</span>
+            <span class="metric-val" style="color: var(--danger-orange);">$37,000 ⚠</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Market Cap</span>
+            <span class="metric-val">$2,100,000</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Liq/MCap Ratio</span>
+            <span class="metric-val" style="color: var(--danger-red);">1.76% — CRITICAL</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Sell Enabled</span>
+            <span class="metric-val" style="color: var(--danger-red);">NO — HONEYPOT</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-key">Ownership</span>
+            <span class="metric-val" style="color: var(--danger-orange);">Centralized</span>
+          </div>
+          <div class="metric-row" style="border-bottom: none;">
+            <span class="metric-key">Danger Level</span>
+            <span class="metric-val danger-extreme">◈ EXTREME [9.7/10]</span>
+          </div>
+          <div class="danger-meter-wrap">
+            <div class="danger-meter-label">// THREAT PROBABILITY INDEX</div>
+            <div class="danger-meter"><div class="danger-fill"></div></div>
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.6rem; color:var(--text-dim);">
+              <span>LOW</span><span>MEDIUM</span><span>HIGH</span><span style="color:var(--danger-red)">EXTREME</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-flags">
+          <div class="flags-title">// DETECTED RED FLAGS [4 CRITICAL]</div>
+          <div class="flag-item">
+            <span class="flag-icon">⬛</span>
+            <span class="flag-text">Liquidity dangerously low — 60x below safe threshold</span>
+          </div>
+          <div class="flag-item">
+            <span class="flag-icon">⬛</span>
+            <span class="flag-text">Contract ownership centralized — single wallet controls supply</span>
+          </div>
+          <div class="flag-item">
+            <span class="flag-icon">⬛</span>
+            <span class="flag-text">Sell restriction bytecode detected — investor funds trapped</span>
+          </div>
+          <div class="flag-item">
+            <span class="flag-icon">⬛</span>
+            <span class="flag-text">Rug pull exit vector identified — liquidity withdrawal enabled</span>
+          </div>
+          <div class="flag-item" style="background:rgba(255,107,0,0.05); border-color:rgba(255,107,0,0.15);">
+            <span class="flag-icon" style="color:var(--danger-orange);">⚠</span>
+            <span class="flag-text" style="color:#ffd0a0;">No whitepaper on-chain verification found</span>
+          </div>
+        </div>
+      </div>
+      <div class="report-footer">
+        <div class="report-verdict">Generated by SENTINEL FORENSIC SUITE v3.2 — @Amos_Analyst — Scan time: 4.2s</div>
+        <span class="verdict-tag">DO NOT INVEST</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FEATURES ═══════════ -->
+<section id="features">
+  <div class="container">
+    <div class="features-header reveal">
+      <div class="section-label" style="justify-content:center">Core Intelligence</div>
+      <h2 class="section-title">Full-Spectrum Threat Detection</h2>
+    </div>
+
+    <div class="features-grid">
+      <div class="glass-card feature-card reveal reveal-delay-1">
+        <div class="feat-icon-wrap"><span class="feat-icon">🔬</span></div>
+        <h3 class="feat-title">Multi-Chain Contract Forensics</h3>
+        <p class="feat-desc">Deep bytecode analysis across all major chains. SENTINEL deconstructs smart contract logic to expose hidden owner privileges, minting functions, and exit vectors invisible to standard token checkers.</p>
+        <div class="feat-chains">
+          <span class="chain-badge">Solana</span>
+          <span class="chain-badge">Ethereum</span>
+          <span class="chain-badge">Base</span>
+          <span class="chain-badge">BSC</span>
+        </div>
+      </div>
+
+      <div class="glass-card feature-card reveal reveal-delay-2">
+        <div class="feat-icon-wrap"><span class="feat-icon">💧</span></div>
+        <h3 class="feat-title">Liquidity Trap Detection</h3>
+        <p class="feat-desc">Analyzes live liquidity pool depth, lock status, and withdrawal patterns. Flags dangerously low liquidity-to-market-cap ratios that signal imminent rug pull conditions in real-time.</p>
+      </div>
+
+      <div class="glass-card feature-card reveal reveal-delay-3">
+        <div class="feat-icon-wrap"><span class="feat-icon">📄</span></div>
+        <h3 class="feat-title">Whitepaper Forensic Analysis</h3>
+        <p class="feat-desc">AI-powered document intelligence scans project whitepapers for plagiarism, vague tokenomics, unrealistic roadmap claims, and missing technical specifications that indicate a fictitious project.</p>
+      </div>
+
+      <div class="glass-card feature-card reveal reveal-delay-1">
+        <div class="feat-icon-wrap"><span class="feat-icon">🎙</span></div>
+        <h3 class="feat-title">Telegram Voice Call Intelligence</h3>
+        <p class="feat-desc">Passive audio intelligence that monitors live Telegram voice calls for known scam narratives, pressure tactics, and scripted pump-and-dump language patterns using NLP classification.</p>
+      </div>
+
+      <div class="glass-card feature-card reveal reveal-delay-2">
+        <div class="feat-icon-wrap"><span class="feat-icon">⚡</span></div>
+        <h3 class="feat-title">AI Danger Level Scoring</h3>
+        <p class="feat-desc">Proprietary multi-factor scoring model trained on thousands of confirmed rug pulls. Outputs a 0–10 danger rating with classified risk breakdown across liquidity, contract, team, and social signals.</p>
+      </div>
+
+      <div class="glass-card feature-card reveal reveal-delay-3" style="background: linear-gradient(135deg, rgba(0,212,255,0.05), var(--bg-glass)); border-color: rgba(0,212,255,0.25);">
+        <div class="feat-icon-wrap" style="background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.35);"><span class="feat-icon">🛡</span></div>
+        <h3 class="feat-title">Instant Telegram Reports</h3>
+        <p class="feat-desc">Every scan delivers a structured forensic report directly in your Telegram chat. One command. One paste. One verdict. No learning curve, no dashboards — protection that lives where you already are.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ VIDEO DEMO ═══════════ -->
+<section id="demo">
+  <div class="container">
+    <div class="demo-header reveal">
+      <div class="section-label" style="justify-content:center">Live Demo</div>
+      <h2 class="section-title">See SENTINEL FORENSIC SUITE in Action</h2>
+      <p>Watch a real-time token scan — from contract paste to forensic verdict in under 5 seconds</p>
+    </div>
+
+    <div class="video-dashboard reveal reveal-delay-1">
+      <div class="video-header">
+        <div class="video-header-dots">
+          <div class="dot dot-r"></div>
+          <div class="dot dot-y"></div>
+          <div class="dot dot-g"></div>
+        </div>
+        <div class="video-header-label">SENTINEL FORENSIC SUITE — Live Demonstration Feed</div>
+        <div class="live-dot">DEMO</div>
+      </div>
+
+      <div class="video-body" id="videoContainer">
+        <video controls muted loop playsinline style="width:100%;height:100%;object-fit:contain;background:#000;" src="demo.mp4"></video>
+      </div>
+
+      <div class="video-footer">
+        <span class="vf-info">SENTINEL FORENSIC SUITE — @Amos_Analyst — AI Token Risk Intelligence</span>
+        <span class="live-dot">SECURE CHANNEL</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ HOW IT WORKS ═══════════ -->
+<section id="how-it-works">
+  <div class="container">
+    <div class="steps-header reveal">
+      <div class="section-label" style="justify-content:center">Process</div>
+      <h2 class="section-title">How SENTINEL Works</h2>
+    </div>
+
+    <div class="steps-wrap">
+      <div class="steps-connector"></div>
+
+      <div class="glass-card step-card reveal reveal-delay-1">
+        <div class="step-num-wrap">
+          <div class="step-num-glow"></div>
+          <div class="step-num">01</div>
+        </div>
+        <h3 class="step-title">Paste Contract Address</h3>
+        <p class="step-desc">Open the SENTINEL bot on Telegram. Paste any token contract address from Solana, Ethereum, Base, or BSC directly into the chat window. No registration or wallet connection required.</p>
+        <div class="step-icon">📋</div>
+      </div>
+
+      <div class="glass-card step-card reveal reveal-delay-2">
+        <div class="step-num-wrap">
+          <div class="step-num-glow"></div>
+          <div class="step-num">02</div>
+        </div>
+        <h3 class="step-title">Bot Scans Instantly</h3>
+        <p class="step-desc">SENTINEL's forensic engine fetches live on-chain data, deconstructs the contract bytecode, audits liquidity pools, checks ownership concentration, and runs AI threat classification — all in under 5 seconds.</p>
+        <div class="step-icon">⚡</div>
+      </div>
+
+      <div class="glass-card step-card reveal reveal-delay-3">
+        <div class="step-num-wrap">
+          <div class="step-num-glow"></div>
+          <div class="step-num">03</div>
+        </div>
+        <h3 class="step-title">Receive Forensic Report</h3>
+        <p class="step-desc">A structured forensic report is delivered directly in Telegram. Every red flag is listed, every risk is quantified. A 0–10 Danger Level score tells you exactly where the token stands — invest or avoid.</p>
+        <div class="step-icon">🛡</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PRICING ═══════════ -->
+<section id="pricing">
+  <div class="container">
+    <div class="pricing-header reveal">
+      <div class="section-label" style="justify-content:center">Access</div>
+      <h2 class="section-title">Protect Your Portfolio</h2>
+      <p>Institutional-grade forensic intelligence, priced for the serious investor</p>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="glass-card price-card reveal reveal-delay-1">
+        <div class="price-tier">Pro Access</div>
+        <div class="price-amount"><span class="currency">$</span>199</div>
+        <div class="price-period">// ONE-TIME PAYMENT · 12-MONTH ACCESS</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li class="active"><span class="check">✓</span> Unlimited token scans</li>
+          <li class="active"><span class="check">✓</span> Multi-chain forensics</li>
+          <li class="active"><span class="check">✓</span> AI Danger Level Scoring</li>
+          <li class="active"><span class="check">✓</span> Liquidity trap detection</li>
+          <li class="active"><span class="check">✓</span> Telegram bot access</li>
+          <li><span class="check" style="opacity:0.3">✓</span> <span style="opacity:0.4">Whitepaper analysis</span></li>
+          <li><span class="check" style="opacity:0.3">✓</span> <span style="opacity:0.4">Voice call intelligence</span></li>
+          <li><span class="check" style="opacity:0.3">✓</span> <span style="opacity:0.4">Priority updates</span></li>
+        </ul>
+        <a href="https://t.me/" class="btn btn-price btn-price-outline">Get Pro Access</a>
+      </div>
+
+      <div class="glass-card price-card recommended reveal reveal-delay-2">
+        <div class="price-badge">⚡ RECOMMENDED</div>
+        <div class="price-tier">Lifetime Access</div>
+        <div class="price-amount"><span class="currency">$</span>499</div>
+        <div class="price-period">// ONE-TIME PAYMENT · LIFETIME ACCESS</div>
+        <div class="price-divider" style="background: rgba(168,85,247,0.2);"></div>
+        <ul class="price-features">
+          <li class="active"><span class="check">✓</span> Everything in Pro</li>
+          <li class="active"><span class="check">✓</span> Whitepaper forensic analysis</li>
+          <li class="active"><span class="check">✓</span> Voice call intelligence</li>
+          <li class="active"><span class="check">✓</span> All future chain support</li>
+          <li class="active"><span class="check">✓</span> Priority feature updates</li>
+          <li class="active"><span class="check">✓</span> Early access to new modules</li>
+          <li class="active"><span class="check">✓</span> Direct analyst support</li>
+          <li class="active"><span class="check">✓</span> Lifetime bot access</li>
+        </ul>
+        <a href="https://t.me/" class="btn btn-price btn-price-purple">Get Lifetime Access</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FINAL CTA ═══════════ -->
+<section id="cta">
+  <div class="container">
+    <div class="cta-inner">
+      <div class="cta-glow-ring"></div>
+      <div class="reveal">
+        <div class="section-label" style="justify-content:center">Get Started</div>
+      </div>
+      <h2 class="cta-title reveal reveal-delay-1">
+        Audit Every Token<br>
+        <span style="background:linear-gradient(135deg, var(--neon-blue), var(--neon-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Before You Invest</span>
+      </h2>
+      <p class="cta-sub reveal reveal-delay-2">
+        The next rug pull is being deployed right now. Don't be the exit liquidity. Scan before you invest — every time.
+      </p>
+      <div class="cta-btns reveal reveal-delay-3">
+        <a href="https://t.me/" class="btn btn-cta-main">
+          <span>📡</span> Launch SENTINEL FORENSIC SUITE
+        </a>
+      </div>
+      <div class="cta-creator reveal reveal-delay-4">
+        <span class="creator-label">Created By</span>
+        <a href="https://t.me/Amos_Analyst" class="creator-handle">@Amos_Analyst</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-copy">
+        © 2024 SENTINEL FORENSIC SUITE — Built by @Amos_Analyst — Not financial advice
+      </div>
+      <ul class="footer-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="https://t.me/Amos_Analyst">Contact</a></li>
+        <li><a href="https://t.me/">Telegram</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /* ──────────────────────── CANVAS GRID ──────────────────────── */
+  (function () {
+    const canvas = document.getElementById('grid-canvas');
+    const ctx = canvas.getContext('2d');
+    let nodes = [], W, H, animId;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initNodes() {
+      nodes = [];
+      const count = Math.floor((W * H) / 14000);
+      for (let i = 0; i < count; i++) {
+        nodes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          r: Math.random() * 1.5 + 0.5,
+          pulse: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const t = Date.now() * 0.001;
+
+      /* Grid lines */
+      const gridSize = 80;
+      ctx.strokeStyle = 'rgba(0,212,255,0.04)';
+      ctx.lineWidth = 0.5;
+      for (let x = 0; x < W; x += gridSize) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      /* Node connections */
+      const maxDist = 160;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < maxDist) {
+            const alpha = (1 - dist / maxDist) * 0.25;
+            ctx.strokeStyle = `rgba(0,180,255,${alpha})`;
+            ctx.lineWidth = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      /* Nodes */
+      nodes.forEach(n => {
+        n.pulse += 0.02;
+        const brightness = 0.5 + 0.5 * Math.sin(n.pulse);
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r * brightness, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0,212,255,${0.4 * brightness})`;
+        ctx.fill();
+
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 0 || n.x > W) n.vx *= -1;
+        if (n.y < 0 || n.y > H) n.vy *= -1;
+      });
+
+      /* Travelling signal pulse */
+      const sig = {
+        x: (W * 0.5) + Math.cos(t * 0.3) * W * 0.4,
+        y: (H * 0.5) + Math.sin(t * 0.25) * H * 0.35,
+      };
+      const gradient = ctx.createRadialGradient(sig.x, sig.y, 0, sig.x, sig.y, 80);
+      gradient.addColorStop(0, 'rgba(0,212,255,0.08)');
+      gradient.addColorStop(1, 'rgba(0,212,255,0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(sig.x, sig.y, 80, 0, Math.PI * 2);
+      ctx.fill();
+
+      animId = requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', () => { resize(); initNodes(); });
+    resize();
+    initNodes();
+    draw();
+  })();
+
+  /* ──────────────────────── SCROLL REVEAL ──────────────────────── */
+  (function () {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  })();
+
+  /* ──────────────────────── NAV MOBILE ──────────────────────── */
+  document.getElementById('hamburger').addEventListener('click', function () {
+    const nav = document.getElementById('navLinks');
+    nav.classList.toggle('open');
+  });
+
+  /* Close nav when a link is clicked */
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', () => {
+      document.getElementById('navLinks').classList.remove('open');
+    });
+  });
+
+  /* ──────────────────────── NAV SCROLL EFFECT ──────────────────────── */
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    nav.style.background = window.scrollY > 50
+      ? 'rgba(2,4,10,0.96)'
+      : 'rgba(2,4,10,0.82)';
+  });
+
+  /* ──────────────────────── VIDEO UPLOAD ──────────────────────── */
+  function handleVideoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const container = document.getElementById('videoContainer');
+    const placeholder = document.getElementById('videoPlaceholder');
+
+    placeholder.style.display = 'none';
+
+    const video = document.createElement('video');
+    video.src = url;
+    video.controls = true;
+    video.autoplay = true;
+    video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
+    container.appendChild(video);
+  }
+
+  /* ──────────────────────── COUNTER ANIMATION ──────────────────────── */
+  function animateCounters() {
+    const counters = [
+      { selector: '.stat-val:nth-child(1)', target: 14, suffix: 'B+', prefix: '$' },
+    ];
+  }
+
+  /* ──────────────────────── TYPING EFFECT ──────────────────────── */
+  (function () {
+    const lines = document.querySelectorAll('.terminal-body > div');
+    lines.forEach((line, i) => {
+      line.style.opacity = '0';
+      line.style.transition = `opacity 0.3s ease ${0.4 + i * 0.18}s`;
+      setTimeout(() => { line.style.opacity = '1'; }, (0.4 + i * 0.18) * 1000);
+    });
+  })();
+</script>
+</body>
+</html>
